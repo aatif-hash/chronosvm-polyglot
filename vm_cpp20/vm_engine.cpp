@@ -89,6 +89,18 @@ public:
                         regs_[ins.src1 & 63], regs_[ins.src2 & 63], regs_[ins.dst & 63]);
                     ++pc;
                     break;
+                case OpCode::CMP_LT:
+                    regs_[ins.dst & 63] = (regs_[ins.src1 & 63] < regs_[ins.src2 & 63]) ? 1.0 : 0.0;
+                    ++pc;
+                    break;
+                case OpCode::CMP_GT:
+                    regs_[ins.dst & 63] = (regs_[ins.src1 & 63] > regs_[ins.src2 & 63]) ? 1.0 : 0.0;
+                    ++pc;
+                    break;
+                case OpCode::CMP_EQ:
+                    regs_[ins.dst & 63] = (regs_[ins.src1 & 63] == regs_[ins.src2 & 63]) ? 1.0 : 0.0;
+                    ++pc;
+                    break;
                 case OpCode::VEC_ALLOC: {
                     const size_t len = static_cast<size_t>(ins.imm);
                     const size_t bytes = sizeof(VectorHeader) + len * sizeof(double);
@@ -137,8 +149,18 @@ public:
                     ++pc;
                     break;
                 }
+                case OpCode::JMP:
+                    pc = static_cast<size_t>(ins.imm);
+                    break;
                 case OpCode::JMP_IF:
                     if (regs_[ins.src1 & 63] > 0.0) {
+                        pc = static_cast<size_t>(ins.imm);
+                    } else {
+                        ++pc;
+                    }
+                    break;
+                case OpCode::JMP_IF_FALSE:
+                    if (regs_[ins.src1 & 63] == 0.0) {
                         pc = static_cast<size_t>(ins.imm);
                     } else {
                         ++pc;
