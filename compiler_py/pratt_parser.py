@@ -38,19 +38,43 @@ class LetStmt:
 
 
 @dataclass(frozen=True)
+class AssignStmt:
+    name: str
+    expr: "Expr"
+
+
+@dataclass(frozen=True)
+class IfStmt:
+    cond: "Expr"
+    then_body: Tuple["Stmt", ...]
+    else_body: Tuple["Stmt", ...]
+
+
+@dataclass(frozen=True)
+class WhileStmt:
+    cond: "Expr"
+    body: Tuple["Stmt", ...]
+
+
+@dataclass(frozen=True)
 class ReturnStmt:
     expr: "Expr"
 
 
 Expr = Union[NumberLit, VarRef, BinaryOp, CallExpr]
-Stmt = Union[LetStmt, ReturnStmt]
+Stmt = Union[LetStmt, AssignStmt, IfStmt, WhileStmt, ReturnStmt]
 
 PRECEDENCE: Dict[str, int] = {
+    "==": 5,
+    "<": 5,
+    ">": 5,
     "+": 10,
     "-": 10,
     "*": 20,
     "/": 20,
 }
+
+KEYWORDS = {"let", "return", "if", "else", "while"}
 
 
 def tokenize(source: str) -> List[Token]:
@@ -64,6 +88,9 @@ def tokenize(source: str) -> List[Token]:
         elif ch == "#":
             while i < n and source[i] != "\n":
                 i += 1
+        elif source.startswith("==", i):
+            tokens.append(Token("==", "=="))
+            i += 2
         elif ch.isdigit() or (ch == "." and i + 1 < n and source[i + 1].isdigit()):
             j = i
             while j < n and (source[j].isdigit() or source[j] == "."):
@@ -75,10 +102,10 @@ def tokenize(source: str) -> List[Token]:
             while j < n and (source[j].isalnum() or source[j] == "_"):
                 j += 1
             word = source[i:j]
-            kind = word.upper() if word in {"let", "return"} else "IDENT"
+            kind = word.upper() if word in KEYWORDS else "IDENT"
             tokens.append(Token(kind, word))
             i = j
-        elif ch in "+-*/=(),;":
+        elif ch in "+-*/=<>(),;{}":
             tokens.append(Token(ch, ch))
             i += 1
         else:
@@ -88,14 +115,15 @@ def tokenize(source: str) -> List[Token]:
 
 
 class PrattParser:
-    """Top-down operator-precedence (Pratt) parser for ChronosDSL."""
+    """Top-down operator-precedence (Pratt) parser supporting control flow for ChronosDSL."""
 
     def __init__(self, tokens: List[Token]):
         self.tokens = tokens
         self.pos = 0
 
-    def peek(self) -> Token:
-        return self.tokens[self.pos]
+    def peek(self, offset: int = 0) -> Token:
+        idx = min(self.pos + offset, len(self.tokens) - 1)
+        return self.tokens[idx]
 
     def consume(self, expected: str = "") -> Token:
         tok = self.tokens[self.pos]
@@ -104,25 +132,57 @@ class PrattParser:
         self.pos += 1
         return tok
 
+    def parse_block(self) -> Tuple[Stmt, ...]:
+        self.consume("{")
+        stmts: List[Stmt] = []
+        while self.peek().kind != "}":
+            stmts.append(self.parse_stmt())
+        self.consume("}")
+        return tuple(stmts)
+
+    def parse_stmt(self) -> Stmt:
+        tok = self.peek()
+        if tok.kind == "LET":
+            self.consume("LET")
+            ident = self.consume("IDENT").value
+            self.consume("=")
+            expr = self.parse_expr(0)
+            if self.peek().kind == ";":
+                self.consume(";")
+            return LetStmt(ident, expr)
+        if tok.kind == "IDENT" and self.peek(1).kind == "=":
+            ident = self.consume("IDENT").value
+            self.consume("=")
+            expr = self.parse_expr(0)
+            if self.peek().kind == ";":
+                self.consume(";")
+            return AssignStmt(ident, expr)
+        if tok.kind == "IF":
+            self.consume("IF")
+            cond = self.parse_expr(0)
+            then_body = self.parse_block()
+            else_body: Tuple[Stmt, ...] = ()
+            if self.peek().kind == "ELSE":
+                self.consume("ELSE")
+                else_body = self.parse_block()
+            return IfStmt(cond, then_body, else_body)
+        if tok.kind == "WHILE":
+            self.consume("WHILE")
+            cond = self.parse_expr(0)
+            body = self.parse_block()
+            return WhileStmt(cond, body)
+        if tok.kind == "RETURN":
+            self.consume("RETURN")
+            expr = self.parse_expr(0)
+            if self.peek().kind == ";":
+                self.consume(";")
+            return ReturnStmt(expr)
+        raise SyntaxError(f"Unexpected statement token: {tok}")
+
     def parse_program(self) -> List[Stmt]:
         stmts: List[Stmt] = []
         while self.peek().kind != "EOF":
-            if self.peek().kind == "LET":
-                self.consume("LET")
-                ident = self.consume("IDENT").value
-                self.consume("=")
-                expr = self.parse_expr(0)
-                if self.peek().kind == ";":
-                    self.consume(";")
-                stmts.append(LetStmt(ident, expr))
-            elif self.peek().kind == "RETURN":
-                self.consume("RETURN")
-                expr = self.parse_expr(0)
-                if self.peek().kind == ";":
-                    self.consume(";")
-                stmts.append(ReturnStmt(expr))
-            else:
-                raise SyntaxError(f"Unexpected statement token: {self.peek()}")
+            stmts.append(self.parse_stmt())
         return stmts
 
     def parse_expr(self, min_bp: int) -> Expr:
@@ -160,4 +220,4 @@ class PrattParser:
             right = self.parse_expr(bp)
             left = BinaryOp(op_tok.kind, left, right)
         return left
-          
+    
