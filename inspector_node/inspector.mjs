@@ -11,10 +11,15 @@ const OPCODE_NAMES = {
   0x04: "MUL",
   0x05: "DIV",
   0x06: "FMA",
+  0x07: "CMP_LT",
+  0x08: "CMP_GT",
+  0x09: "CMP_EQ",
   0x10: "VEC_ALLOC",
   0x11: "VEC_DOT",
   0x12: "VEC_RELU",
+  0x1f: "JMP",
   0x20: "JMP_IF",
+  0x21: "JMP_IF_FALSE",
   0xff: "HALT",
 };
 
