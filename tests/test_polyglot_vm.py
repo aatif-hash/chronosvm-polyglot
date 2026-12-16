@@ -30,6 +30,25 @@ class TestChronosPolyglotVM(unittest.TestCase):
         self.assertEqual(report.status, 0)
         self.assertAlmostEqual(report.result, 95.0)
 
+    def test_turing_complete_while_loop_and_if_else(self) -> None:
+        src = """
+        let n = 6;
+        let acc = 1;
+        while n > 1 {
+            acc = acc * n;
+            n = n - 1;
+        }
+        if acc == 720 {
+            return acc + 100;
+        } else {
+            return 0;
+        }
+        """
+        report = self.runtime.compile_and_run(src)
+        self.assertEqual(report.status, 0)
+        self.assertAlmostEqual(report.result, 820.0)
+        self.assertGreater(report.instructions_executed, 20)
+
     def test_c11_arena_vector_dot_product_and_node_disassembly(self) -> None:
         src = """
         let v1 = vec_alloc(64);
@@ -58,4 +77,4 @@ class TestChronosPolyglotVM(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-          
+    
