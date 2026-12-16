@@ -7,18 +7,23 @@
 namespace chronos {
 
 enum class OpCode : uint8_t {
-    NOP      = 0x00,
-    LOAD_IMM = 0x01,
-    ADD      = 0x02,
-    SUB      = 0x03,
-    MUL      = 0x04,
-    DIV      = 0x05,
-    FMA      = 0x06,
-    VEC_ALLOC= 0x10,
-    VEC_DOT  = 0x11,
-    VEC_RELU = 0x12,
-    JMP_IF   = 0x20,
-    HALT     = 0xFF
+    NOP          = 0x00,
+    LOAD_IMM     = 0x01,
+    ADD          = 0x02,
+    SUB          = 0x03,
+    MUL          = 0x04,
+    DIV          = 0x05,
+    FMA          = 0x06,
+    CMP_LT       = 0x07,
+    CMP_GT       = 0x08,
+    CMP_EQ       = 0x09,
+    VEC_ALLOC    = 0x10,
+    VEC_DOT      = 0x11,
+    VEC_RELU     = 0x12,
+    JMP          = 0x1F,
+    JMP_IF       = 0x20,
+    JMP_IF_FALSE = 0x21,
+    HALT         = 0xFF
 };
 
 #pragma pack(push, 1)
