@@ -1,0 +1,14 @@
+# Turing-complete loop & conditional branching example
+let n = 6;
+let acc = 1;
+
+while n > 1 {
+    acc = acc * n;
+    n = n - 1;
+}
+
+if acc == 720 {
+    return acc + 100;
+} else {
+    return 0;
+}
