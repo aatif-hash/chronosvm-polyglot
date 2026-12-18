@@ -1,0 +1,6 @@
+# C11 generation-tagged memory arena & vector dot-product example
+let v1 = vec_alloc(128);
+let v2 = vec_alloc(128);
+let activated = vec_relu(v1);
+let dot = vec_dot(activated, v2);
+return dot * 2.0;
